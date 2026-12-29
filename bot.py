@@ -10,7 +10,7 @@ from telebot.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMar
 BOT_TOKEN = "9039888931:AAEWj9nSOuQkt_i7VISJk_XM9TrKEA4ynV4"
 ADMIN_ID = 8982920839
 SUPPORT_USERNAME = "@EgoDigitalMarket"
-BASE_URL = "https://onrender.com"
+BASE_URL = "https://ego-bot-a3ai.onrender.com"
 DATA_FILE = "ego_bot_data.json"
 
 bot = telebot.TeleBot(BOT_TOKEN)
