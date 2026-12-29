@@ -7,7 +7,7 @@ import threading
 from flask import Flask
 from telebot.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 
-BOT_TOKEN = 9039888931:AAGUYVwmNdvUqXBOfcqSPAC7aRSd0tguM2E
+BOT_TOKEN =  "9039888931:AAH3EGK_zpqiV6JmbVBKzo8Avjpi94p5Cgo"
 ADMIN_ID = 8982920839
 SUPPORT_USERNAME = "@EgoDigitalMarket"
 BASE_URL = "https://ego-bot-a3ai.onrender.com"
