@@ -181,6 +181,15 @@ def send_welcome(message):
         reply_markup=main_menu()
     )
 
+@bot.message_handler(commands=['myid'])
+def get_my_id(message):
+    bot.reply_to(
+        message,
+        f"🆔 Aapki Telegram ID: <code>{message.from_user.id}</code>\n"
+        f"Code mein ADMIN_ID: <code>{ADMIN_ID}</code>",
+        parse_mode="HTML"
+    )
+
 @bot.message_handler(commands=['setqr'])
 def set_qr_command(message):
     if message.from_user.id != ADMIN_ID:
@@ -382,15 +391,35 @@ def receive_photo(message):
 def receive_utr(message):
     finalize_order(message, message.text.strip())
 
+def send_admin_alert(order_id, user_id, username, product, price, utr, photo_id):
+    admin_cap = (
+        f"🚨 <b>New Order Alert #{order_id}</b>\n"
+        f"👤 User: @{username} (<code>{user_id}</code>)\n"
+        f"📦 Product: {product}\n"
+        f"💰 Amount: ₹{price}\n"
+        f"🔢 UTR: <code>{utr}</code>\n\n"
+        f"✅ Approve &amp; Send Code:\n<code>/deliver {order_id} YOUR_REDEEM_CODE</code>\n\n"
+        f"❌ Reject / Cancel Order:\n<code>/reject {order_id}</code>"
+    )
+    try:
+        bot.send_photo(ADMIN_ID, photo_id, caption=admin_cap, parse_mode="HTML")
+    except Exception as e:
+        print(f"Photo alert failed for Order #{order_id}: {e}")
+        try:
+            bot.send_message(ADMIN_ID, admin_cap, parse_mode="HTML")
+        except Exception as e2:
+            print(f"Text alert also failed for Order #{order_id}: {e2}")
+
 def finalize_order(message, utr):
     user_id = message.from_user.id
     state = user_state.pop(user_id)
     order_id = str(len(bot_data["orders"]) + 1001)
     secret_token = str(random.randint(100000, 999999))
+    username = message.from_user.username or "NoUsername"
 
     bot_data["orders"][order_id] = {
         "user_id": user_id,
-        "username": message.from_user.username or "NoUsername",
+        "username": username,
         "product": state["product"],
         "price": state["price"],
         "ref_id": state["ref_id"],
@@ -415,19 +444,7 @@ def finalize_order(message, utr):
         reply_markup=main_menu()
     )
 
-    try:
-        admin_cap = (
-            f"🚨 <b>New Order Alert #{order_id}</b>\n"
-            f"👤 User: @{message.from_user.username or 'NoUsername'} (<code>{user_id}</code>)\n"
-            f"📦 Product: {state['product']}\n"
-            f"💰 Amount: ₹{state['price']}\n"
-            f"🔢 UTR: <code>{utr}</code>\n\n"
-            f"✅ Approve &amp; Send Code:\n<code>/deliver {order_id} YOUR_REDEEM_CODE</code>\n\n"
-            f"❌ Reject / Cancel Order:\n<code>/reject {order_id}</code>"
-        )
-        bot.send_photo(ADMIN_ID, state["photo_id"], caption=admin_cap, parse_mode="HTML")
-    except Exception:
-        pass
+    send_admin_alert(order_id, user_id, username, state["product"], state["price"], utr, state["photo_id"])
 
 @bot.message_handler(commands=['admin'])
 def check_pending_orders(message):
@@ -447,7 +464,10 @@ def check_pending_orders(message):
             f"✅ Approve:\n<code>/deliver {oid} YOUR_REDEEM_CODE</code>\n"
             f"❌ Cancel:\n<code>/reject {oid}</code>"
         )
-        bot.send_photo(message.chat.id, o["photo_id"], caption=cap, parse_mode="HTML")
+        try:
+            bot.send_photo(message.chat.id, o["photo_id"], caption=cap, parse_mode="HTML")
+        except Exception:
+            bot.send_message(message.chat.id, cap, parse_mode="HTML")
 
 @bot.message_handler(commands=['deliver'])
 def deliver_order(message):
@@ -530,4 +550,23 @@ def my_orders(message):
 @bot.message_handler(func=lambda m: m.text == "ℹ️ How to Buy")
 def how_to_buy(message):
     guide = (
-        "ℹ️ <b>How to Buy<
+        "ℹ️ <b>How to Buy</b>\n\n"
+        "1️⃣ Tap <b>🛒 Buy Redeem Codes</b> or <b>🎁 Buy Gift Vouchers</b>.\n"
+        "2️⃣ Select your product and value pack.\n"
+        "3️⃣ Scan the QR code and pay the exact amount.\n"
+        "4️⃣ Tap <b>📸 Upload Payment Screenshot</b> and send your screenshot + 12-digit UTR.\n"
+        "5️⃣ Once verified, your code will be delivered automatically!"
+    )
+    bot.send_message(message.chat.id, guide, parse_mode="HTML")
+
+@bot.message_handler(func=lambda m: m.text == "💬 Support")
+def support_info(message):
+    bot.send_message(
+        message.chat.id,
+        f"💬 <b>Customer Support</b>\n\nNeed help with an order? Contact {SUPPORT_USERNAME}",
+        parse_mode="HTML"
+    )
+
+if __name__ == "__main__":
+    threading.Thread(target=run_web, daemon=True).start()
+    bot.infinity_polling(skip_pending=True)
